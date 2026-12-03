@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Todo;
+use App\Repository\TodoListRepository;
 use App\Repository\TodoRepository;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 
 readonly class TodoService
 {
     /**
-     * Initializes the service with Doctrine entity manager and todo repository.
+     * Initializes the service with Doctrine entity manager and repositories.
      */
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private TodoRepository         $todoRepository,
+        private TodoRepository $todoRepository,
+        private TodoListRepository $todoListRepository,
     ) {
     }
 
@@ -30,14 +33,40 @@ readonly class TodoService
     }
 
     /**
-     * Creates and persists a new todo item with the given title.
+     * Creates and persists a new todo item assigned to an existing todo list.
      */
-    public function createTodo(string $title): Todo
+    public function createTodo(string $title, int $todoListId): ?Todo
     {
+        $todoList = $this->todoListRepository->find($todoListId);
+
+        if ($todoList === null) {
+            return null;
+        }
+
         $todo = new Todo();
-        $todo->setTitle(trim($title));
+        $todo->setTask(trim($title));
+        $todo->setIsDone(false);
+        $todo->setCreatedAt(new DateTimeImmutable());
+        $todo->setTodolist($todoList);
 
         $this->entityManager->persist($todo);
+        $this->entityManager->flush();
+
+        return $todo;
+    }
+
+    /**
+     * Updates the completion status of an existing todo item.
+     */
+    public function updateTodoStatus(int $id, bool $isDone): ?Todo
+    {
+        $todo = $this->todoRepository->find($id);
+
+        if ($todo === null) {
+            return null;
+        }
+
+        $todo->setIsDone($isDone);
         $this->entityManager->flush();
 
         return $todo;
