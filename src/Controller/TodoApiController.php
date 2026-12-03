@@ -63,11 +63,64 @@ class TodoApiController extends AbstractController
             );
         }
 
-        $todo = $this->todoService->createTodo($title);
+        $todoListId = $data['todoListId'] ?? null;
+
+        if (!is_int($todoListId) || $todoListId <= 0) {
+            return $this->json(
+                ['message' => 'Field "todoListId" must be a positive integer.'],
+                Response::HTTP_BAD_REQUEST
+            );
+        }
+
+        $todo = $this->todoService->createTodo($title, $todoListId);
+
+        if ($todo === null) {
+            return $this->json(
+                ['message' => 'Todo list not found.'],
+                Response::HTTP_NOT_FOUND
+            );
+        }
 
         return $this->json(
             $this->serializeTodo($todo),
             Response::HTTP_CREATED
+        );
+    }
+
+    /**
+     * Updates the completion status of an existing todo item.
+     */
+    #[Route('/{id}', name: 'update_status', requirements: ['id' => '\d+'], methods: ['PATCH'])]
+    public function updateStatus(int $id, Request $request): JsonResponse
+    {
+        try {
+            $data = $request->toArray();
+        } catch (JsonException) {
+            return $this->json(
+                ['message' => 'Invalid JSON payload.'],
+                Response::HTTP_BAD_REQUEST
+            );
+        }
+
+        if (!array_key_exists('completed', $data) || !is_bool($data['completed'])) {
+            return $this->json(
+                ['message' => 'Field "completed" must be a boolean.'],
+                Response::HTTP_BAD_REQUEST
+            );
+        }
+
+        $todo = $this->todoService->updateTodoStatus($id, $data['completed']);
+
+        if ($todo === null) {
+            return $this->json(
+                ['message' => 'Todo item not found.'],
+                Response::HTTP_NOT_FOUND
+            );
+        }
+
+        return $this->json(
+            $this->serializeTodo($todo),
+            Response::HTTP_OK
         );
     }
 
