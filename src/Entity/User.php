@@ -148,4 +148,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
         return $this;
     }
+
+    /**
+     * Clears temporary sensitive data on the user instance.
+     */
+    public function eraseCredentials(): void
+    {
+    }
 }
