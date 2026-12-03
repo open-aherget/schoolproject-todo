@@ -1,7 +1,7 @@
 /**
  * Central HTTP client service featuring request timeout, error logging, and global event dispatching.
  */
-class ApiClient {
+export class ApiClient {
     /**
      * @param {number} timeoutMs
      * @param {string} baseUrl
@@ -107,6 +107,22 @@ class ApiClient {
     async post(endpoint, data, headers = {}) {
         return this.request(endpoint, {
             method: 'POST',
+            body: JSON.stringify(data),
+            headers,
+        });
+    }
+
+    /**
+     * Sends a PATCH request.
+     *
+     * @param {string} endpoint
+     * @param {Object} data
+     * @param {Object} headers
+     * @returns {Promise<any>}
+     */
+    async patch(endpoint, data, headers = {}) {
+        return this.request(endpoint, {
+            method: 'PATCH',
             body: JSON.stringify(data),
             headers,
         });
