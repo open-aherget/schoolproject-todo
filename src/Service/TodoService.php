@@ -42,4 +42,21 @@ readonly class TodoService
 
         return $todo;
     }
+
+    /**
+     * Updates the completion status of an existing todo item.
+     */
+    public function updateTodoStatus(int $id, bool $isDone): ?Todo
+    {
+        $todo = $this->todoRepository->find($id);
+
+        if ($todo === null) {
+            return null;
+        }
+
+        $todo->setIsDone($isDone);
+        $this->entityManager->flush();
+
+        return $todo;
+    }
 }
