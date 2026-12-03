@@ -80,8 +80,8 @@ class TodoApiController extends AbstractController
     {
         return [
             'id' => $todo->getId(),
-            'title' => $todo->getTitle(),
-            'completed' => $todo->isCompleted(),
+            'title' => (string) $todo->getTask(),
+            'completed' => (bool) $todo->isDone(),
         ];
     }
 }

@@ -8,14 +8,14 @@ use App\Entity\Todo;
 use App\Repository\TodoRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
-class TodoService
+readonly class TodoService
 {
     /**
      * Initializes the service with Doctrine entity manager and todo repository.
      */
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly TodoRepository $todoRepository,
+        private EntityManagerInterface $entityManager,
+        private TodoRepository         $todoRepository,
     ) {
     }
 
