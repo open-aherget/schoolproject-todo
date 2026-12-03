@@ -1,16 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import TodoItem from '../TodoItem/TodoItem';
 import TodoInput from '../TodoInput/TodoInput';
-import { apiClient } from '../../services/apiClient';
+import { todoApi } from '../../services/todoApi';
 import styles from './TodoList.module.css';
 
 /**
- * Container component managing state and API requests.
+ * Container component managing todo state and backend synchronization.
+ *
+ * @param {Object} props
+ * @param {number} [props.todoListId=1]
  */
-export default function TodoList() {
+export default function TodoList({ todoListId = 1 }) {
     const [todos, setTodos] = useState([]);
     const [isAdding, setIsAdding] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [updatingIds, setUpdatingIds] = useState([]);
 
     useEffect(() => {
         /**
@@ -18,7 +22,7 @@ export default function TodoList() {
          */
         async function loadTodos() {
             try {
-                const data = await apiClient.get('/api/todos');
+                const data = await todoApi.fetchTodos();
                 setTodos(data);
             } catch (error) {
                 console.error('Fehler beim Laden der ToDos:', error.message);
@@ -27,20 +31,36 @@ export default function TodoList() {
             }
         }
 
-        loadTodos();
+        void loadTodos();
     }, []);
 
     /**
-     * Toggles task completion state.
+     * Sends the inverted completion status to the API and updates state upon confirmation.
      *
      * @param {number} id
      */
-    const handleToggle = (id) => {
-        setTodos(prevTodos =>
-            prevTodos.map(todo =>
-                todo.id === id ? { ...todo, completed: !todo.completed } : todo
-            )
-        );
+    const handleToggle = async (id) => {
+        if (updatingIds.includes(id)) {
+            return;
+        }
+
+        const targetTodo = todos.find(todo => todo.id === id);
+        if (!targetTodo) {
+            return;
+        }
+
+        setUpdatingIds(prevIds => [...prevIds, id]);
+
+        try {
+            const updatedTodo = await todoApi.updateTodoStatus(id, !targetTodo.completed);
+            setTodos(prevTodos =>
+                prevTodos.map(todo => (todo.id === id ? updatedTodo : todo))
+            );
+        } catch (error) {
+            console.error('Fehler beim Aktualisieren des Status:', error.message);
+        } finally {
+            setUpdatingIds(prevIds => prevIds.filter(itemId => itemId !== id));
+        }
     };
 
     /**
@@ -52,7 +72,7 @@ export default function TodoList() {
         setIsAdding(true);
 
         try {
-            const createdTodo = await apiClient.post('/api/todos', { title });
+            const createdTodo = await todoApi.createTodo(title, todoListId);
             setTodos(prevTodos => [...prevTodos, createdTodo]);
         } catch (error) {
             console.error('Fehler beim Erstellen:', error.message);
