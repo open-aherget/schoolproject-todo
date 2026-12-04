@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\CreateTodoRequest;
+use App\Dto\UpdateTodoRequest;
 use App\Entity\Todo;
 use App\Service\TodoService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/todos', name: 'api_todos_')]
@@ -40,39 +41,12 @@ class TodoApiController extends AbstractController
     }
 
     /**
-     * Creates a new todo item from the incoming JSON payload.
+     * Creates a new todo item from the validated JSON payload.
      */
     #[Route('', name: 'create', methods: ['POST'])]
-    public function create(Request $request): JsonResponse
+    public function create(#[MapRequestPayload(acceptFormat: 'json')] CreateTodoRequest $request): JsonResponse
     {
-        try {
-            $data = $request->toArray();
-        } catch (JsonException) {
-            return $this->json(
-                ['message' => 'Invalid JSON payload.'],
-                Response::HTTP_BAD_REQUEST
-            );
-        }
-
-        $title = $data['title'] ?? null;
-
-        if (!is_string($title) || trim($title) === '') {
-            return $this->json(
-                ['message' => 'Title must not be empty.'],
-                Response::HTTP_BAD_REQUEST
-            );
-        }
-
-        $todoListId = $data['todoListId'] ?? null;
-
-        if (!is_int($todoListId) || $todoListId <= 0) {
-            return $this->json(
-                ['message' => 'Field "todoListId" must be a positive integer.'],
-                Response::HTTP_BAD_REQUEST
-            );
-        }
-
-        $todo = $this->todoService->createTodo($title, $todoListId);
+        $todo = $this->todoService->createTodo($request->title, $request->todoListId);
 
         if ($todo === null) {
             return $this->json(
@@ -88,28 +62,12 @@ class TodoApiController extends AbstractController
     }
 
     /**
-     * Updates the completion status of an existing todo item.
+     * Updates the completion status of an existing todo item from the validated JSON payload.
      */
     #[Route('/{id}', name: 'update_status', requirements: ['id' => '\d+'], methods: ['PATCH'])]
-    public function updateStatus(int $id, Request $request): JsonResponse
+    public function updateStatus(int $id, #[MapRequestPayload(acceptFormat: 'json')] UpdateTodoRequest $request): JsonResponse
     {
-        try {
-            $data = $request->toArray();
-        } catch (JsonException) {
-            return $this->json(
-                ['message' => 'Invalid JSON payload.'],
-                Response::HTTP_BAD_REQUEST
-            );
-        }
-
-        if (!array_key_exists('completed', $data) || !is_bool($data['completed'])) {
-            return $this->json(
-                ['message' => 'Field "completed" must be a boolean.'],
-                Response::HTTP_BAD_REQUEST
-            );
-        }
-
-        $todo = $this->todoService->updateTodoStatus($id, $data['completed']);
+        $todo = $this->todoService->updateTodoStatus($id, $request->completed);
 
         if ($todo === null) {
             return $this->json(

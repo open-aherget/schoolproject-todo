@@ -33,7 +33,9 @@
         "dragonmantank/cron-expression": "^3.4",
         "symfony/security-bundle": "^7.3",
         "pentatrion/vite-bundle": "^8.2",
-        "symfony/var-exporter": "^7.0"
+        "symfony/var-exporter": "^7.0",
+        "symfony/validator": "^7.3",
+        "symfony/serializer": "^7.3"
     },
     "config": {
         "allow-plugins": {
@@ -53,5 +55,11 @@
         "symfony/css-selector": "^7.2",
         "symfony/phpunit-bridge": "^7.2",
         "symfony/maker-bundle": "^1.64"
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "require": "7.4.*"
+        }
     }
 }
