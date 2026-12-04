@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import TodoItem from '../TodoItem/TodoItem';
 import TodoInput from '../TodoInput/TodoInput';
 import { todoApi } from '../../services/todoApi';
+import { usePolling } from '../../hooks/usePolling';
 import styles from './TodoList.module.css';
+
+const POLL_INTERVAL_MS = 5000;
 
 /**
  * Container component managing todo state and backend synchronization.
@@ -14,25 +17,47 @@ export default function TodoList({ todoListId = 1 }) {
     const [todos, setTodos] = useState([]);
     const [isAdding, setIsAdding] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
-    const [updatingIds, setUpdatingIds] = useState([]);
+    const [busyIds, setBusyIds] = useState([]);
+
+    /**
+     * Fetches the latest todo items from the API and updates local state.
+     */
+    const syncTodos = useCallback(async () => {
+        try {
+            const data = await todoApi.fetchTodos();
+            setTodos(data);
+        } catch (error) {
+            console.error('Fehler beim Laden der ToDos:', error.message);
+        }
+    }, []);
 
     useEffect(() => {
         /**
-         * Fetches initial todo items from the API.
+         * Performs the initial todo load and clears the loading state afterward.
          */
-        async function loadTodos() {
+        async function initializeTodos() {
             try {
-                const data = await todoApi.fetchTodos();
-                setTodos(data);
-            } catch (error) {
-                console.error('Fehler beim Laden der ToDos:', error.message);
+                await syncTodos();
             } finally {
                 setIsLoading(false);
             }
         }
 
-        void loadTodos();
-    }, []);
+        void initializeTodos();
+    }, [syncTodos]);
+
+    /**
+     * Synchronizes todos in the background when no local mutation is in progress.
+     */
+    const pollTodos = async () => {
+        if (isAdding || busyIds.length > 0) {
+            return;
+        }
+
+        await syncTodos();
+    };
+
+    usePolling(pollTodos, POLL_INTERVAL_MS);
 
     /**
      * Sends the inverted completion status to the API and updates state upon confirmation.
@@ -40,7 +65,7 @@ export default function TodoList({ todoListId = 1 }) {
      * @param {number} id
      */
     const handleToggle = async (id) => {
-        if (updatingIds.includes(id)) {
+        if (busyIds.includes(id)) {
             return;
         }
 
@@ -49,7 +74,7 @@ export default function TodoList({ todoListId = 1 }) {
             return;
         }
 
-        setUpdatingIds(prevIds => [...prevIds, id]);
+        setBusyIds(prevIds => [...prevIds, id]);
 
         try {
             const updatedTodo = await todoApi.updateTodoStatus(id, !targetTodo.completed);
@@ -59,7 +84,7 @@ export default function TodoList({ todoListId = 1 }) {
         } catch (error) {
             console.error('Fehler beim Aktualisieren des Status:', error.message);
         } finally {
-            setUpdatingIds(prevIds => prevIds.filter(itemId => itemId !== id));
+            setBusyIds(prevIds => prevIds.filter(itemId => itemId !== id));
         }
     };
 
@@ -82,12 +107,30 @@ export default function TodoList({ todoListId = 1 }) {
     };
 
     /**
-     * Removes a todo item from the local state.
+     * Requests user confirmation, deletes the todo via the API, and removes it from state.
      *
      * @param {number} id
      */
-    const handleDelete = (id) => {
-        setTodos(prevTodos => prevTodos.filter(todo => todo.id !== id));
+    const handleDelete = async (id) => {
+        if (busyIds.includes(id)) {
+            return;
+        }
+
+        const confirmed = window.confirm('Möchtest du diesen Eintrag wirklich löschen?');
+        if (!confirmed) {
+            return;
+        }
+
+        setBusyIds(prevIds => [...prevIds, id]);
+
+        try {
+            await todoApi.deleteTodo(id);
+            setTodos(prevTodos => prevTodos.filter(todo => todo.id !== id));
+        } catch (error) {
+            console.error('Fehler beim Löschen:', error.message);
+        } finally {
+            setBusyIds(prevIds => prevIds.filter(itemId => itemId !== id));
+        }
     };
 
     return (
@@ -107,6 +150,7 @@ export default function TodoList({ todoListId = 1 }) {
                             todo={todo}
                             onToggle={handleToggle}
                             onDelete={handleDelete}
+                            isBusy={busyIds.includes(todo.id)}
                         />
                     ))}
                 </ul>
