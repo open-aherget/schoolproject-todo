@@ -71,4 +71,21 @@ readonly class TodoService
 
         return $todo;
     }
+
+    /**
+     * Permanently removes an existing todo item from the database.
+     */
+    public function deleteTodo(int $id): bool
+    {
+        $todo = $this->todoRepository->find($id);
+
+        if ($todo === null) {
+            return false;
+        }
+
+        $this->entityManager->remove($todo);
+        $this->entityManager->flush();
+
+        return true;
+    }
 }
