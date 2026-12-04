@@ -8,14 +8,16 @@ import styles from './TodoItem.module.css';
  * @param {Object} props.todo
  * @param {Function} props.onToggle
  * @param {Function} props.onDelete
+ * @param {boolean} [props.isBusy=false]
  */
-export default function TodoItem({ todo, onToggle, onDelete }) {
+export default function TodoItem({ todo, onToggle, onDelete, isBusy = false }) {
     return (
         <li className={`${styles.item} ${todo.completed ? styles.completedItem : ''}`}>
             <input
                 type="checkbox"
                 checked={todo.completed}
                 onChange={() => onToggle(todo.id)}
+                disabled={isBusy}
                 className={styles.checkbox}
             />
             <span className={`${styles.title} ${todo.completed ? styles.completedTitle : ''}`}>
@@ -23,6 +25,7 @@ export default function TodoItem({ todo, onToggle, onDelete }) {
             </span>
             <button
                 onClick={() => onDelete(todo.id)}
+                disabled={isBusy}
                 className={styles.deleteButton}
                 aria-label="Delete Todo"
             >

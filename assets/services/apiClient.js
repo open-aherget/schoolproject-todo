@@ -127,6 +127,20 @@ export class ApiClient {
             headers,
         });
     }
+
+    /**
+     * Sends a DELETE request.
+     *
+     * @param {string} endpoint
+     * @param {Object} headers
+     * @returns {Promise<any>}
+     */
+    async delete(endpoint, headers = {}) {
+        return this.request(endpoint, {
+            method: 'DELETE',
+            headers,
+        });
+    }
 }
 
 export const apiClient = new ApiClient(8000);

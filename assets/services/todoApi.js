@@ -44,6 +44,16 @@ class TodoApi {
     async updateTodoStatus(id, completed) {
         return this.client.patch(`${this.baseEndpoint}/${id}`, { completed });
     }
+
+    /**
+     * Permanently deletes an existing todo item.
+     *
+     * @param {number} id
+     * @returns {Promise<{message: string}>}
+     */
+    async deleteTodo(id) {
+        return this.client.delete(`${this.baseEndpoint}/${id}`);
+    }
 }
 
 export const todoApi = new TodoApi();
