@@ -125,6 +125,27 @@ class TodoApiController extends AbstractController
     }
 
     /**
+     * Permanently deletes an existing todo item.
+     */
+    #[Route('/{id}', name: 'delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(int $id): JsonResponse
+    {
+        $deleted = $this->todoService->deleteTodo($id);
+
+        if (!$deleted) {
+            return $this->json(
+                ['message' => 'Todo item not found.'],
+                Response::HTTP_NOT_FOUND
+            );
+        }
+
+        return $this->json(
+            ['message' => 'Todo item deleted.'],
+            Response::HTTP_OK
+        );
+    }
+
+    /**
      * Maps a Todo entity into the JSON structure expected by the frontend client.
      *
      * @return array{id: int|null, title: string, completed: bool}
