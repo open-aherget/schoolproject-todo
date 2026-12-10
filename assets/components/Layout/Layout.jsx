@@ -10,8 +10,10 @@ import styles from './Layout.module.css';
  *
  * @param {Object} props
  * @param {React.ReactNode} props.children
+ * @param {{id: number, email: string, roles: string[]}|null} [props.user=null]
+ * @param {() => Promise<void>} [props.onLogout]
  */
-export default function Layout({ children }) {
+export default function Layout({ children, user = null, onLogout }) {
     const [isLeftOpen, setIsLeftOpen] = useState(false);
     const [isRightOpen, setIsRightOpen] = useState(false);
 
@@ -37,11 +39,22 @@ export default function Layout({ children }) {
         setIsRightOpen(false);
     };
 
+    /**
+     * Closes sidebars and triggers the user logout callback.
+     */
+    const handleLogout = async () => {
+        closeAll();
+
+        if (onLogout) {
+            await onLogout();
+        }
+    };
+
     return (
         <div className={styles.container}>
             <Header onToggleLeft={toggleLeft} onToggleRight={toggleRight} />
             <LeftSidebar isOpen={isLeftOpen} />
-            <RightSidebar isOpen={isRightOpen} />
+            <RightSidebar isOpen={isRightOpen} user={user} onLogout={handleLogout} />
             <Toast />
 
             {(isLeftOpen || isRightOpen) && (
