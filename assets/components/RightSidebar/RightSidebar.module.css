@@ -28,4 +28,35 @@
 .text {
     color: var(--text-muted);
     font-size: 0.9rem;
+    margin: 0 0 6px;
+}
+
+.email {
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0 0 16px;
+    word-break: break-word;
+}
+
+.logoutButton {
+    width: 100%;
+    height: 38px;
+    background-color: var(--brand-primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.logoutButton:hover:not(:disabled) {
+    background-color: var(--brand-hover);
+}
+
+.logoutButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
